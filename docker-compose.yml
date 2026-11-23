@@ -1,6 +1,7 @@
 # ERP Simioni Performance — backend no Dokploy.
 # As variáveis (${...}) vêm da aba "Environment" do Dokploy, que grava o arquivo .env ao lado deste.
 # O front (repositório ErpSimioni) chega na API pela rede dokploy-network, no endereço erp-api:8080.
+# Atenção: só o erp-api entra na dokploy-network, e com nome único (não usar "api", "mysql"...).
 
 x-app: &app
   build: .
@@ -18,7 +19,9 @@ x-app: &app
       condition: service_healthy
 
 services:
-  api:
+  # Nome único: a rede dokploy-network é compartilhada com outros projetos
+  # (um serviço chamado só "api" colidiria com o de outro projeto).
+  erp-api:
     <<: *app
     environment:
       DB_HOST: mysql
@@ -27,8 +30,7 @@ services:
       PAPEL: web
     networks:
       default: {}
-      dokploy-network:
-        aliases: [erp-api]
+      dokploy-network: {}
     healthcheck:
       test: ["CMD-SHELL", "php -r \"exit(@file_get_contents('http://127.0.0.1:8080/up') ? 0 : 1);\""]
       interval: 20s
@@ -44,7 +46,7 @@ services:
       LOG_CHANNEL: stderr
       PAPEL: fila
     depends_on:
-      api:
+      erp-api:
         condition: service_healthy
 
   agenda:
@@ -55,7 +57,7 @@ services:
       LOG_CHANNEL: stderr
       PAPEL: agenda
     depends_on:
-      api:
+      erp-api:
         condition: service_healthy
 
   mysql:
