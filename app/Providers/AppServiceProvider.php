@@ -2,9 +2,12 @@
 
 namespace App\Providers;
 
+use App\Support\AlertaFalha;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Queue\Events\JobFailed;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
@@ -20,6 +23,12 @@ class AppServiceProvider extends ServiceProvider
     {
         // Em desenvolvimento: erro ao acessar relação não carregada (evita N+1 silencioso)
         Model::preventLazyLoading(! $this->app->isProduction());
+
+        // Job que esgotou as tentativas: aviso próprio, com o nome do job
+        Queue::failing(fn (JobFailed $ev) => AlertaFalha::excecao($ev->exception, "Job falhou definitivamente: {$ev->job->resolveName()}", [
+            "Fila" => $ev->job->getQueue(),
+            "Tentativas" => $ev->job->attempts(),
+        ]));
 
         // Força bruta no login: 5 tentativas/min por e-mail+IP e, contra quem testa vários
         // e-mails (credential stuffing), no máximo 20 tentativas/hora por IP.

@@ -3,6 +3,7 @@
 use App\Http\Middleware\ConverterCamelCase;
 use App\Http\Middleware\ExigirPerfil;
 use App\Http\Middleware\UsuarioAtivo;
+use App\Support\AlertaFalha;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -30,6 +31,10 @@ return Application::configure(basePath: dirname(__DIR__))
         }
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // Toda falha inesperada (API, job, banco) vai por e-mail para ALERTA_ERROS_EMAIL.
+        // Erros "esperados" (validação, 401/403/404, limite de tentativas) não chegam aqui.
+        $exceptions->report(fn (Throwable $e) => AlertaFalha::excecao($e));
+
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );

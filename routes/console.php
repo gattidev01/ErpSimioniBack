@@ -6,7 +6,9 @@ use App\Jobs\EnviarLembretesAgendamento;
 use App\Jobs\ExpirarOrcamentos;
 use App\Jobs\GerarBackup;
 use App\Jobs\LimparArquivosAntigos;
+use App\Support\AlertaFalha;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schedule;
 
 /*
@@ -22,6 +24,42 @@ Schedule::job(new LimparArquivosAntigos)->dailyAt('03:00')->name('limpar-arquivo
 Schedule::job(new AlertarContasVencidas)->dailyAt('07:00')->name('alerta-contas');
 Schedule::job(new AlertarEstoqueBaixo)->dailyAt('07:05')->name('alerta-estoque');
 Schedule::job(new EnviarLembretesAgendamento)->dailyAt(config('oficina.lembrete_horario', '18:00'))->name('lembretes-agendamento');
+
+// Monitor: a cada 5 min confere se o banco responde e se a fila está andando; avisa por e-mail se não.
+Artisan::command("oficina:saude", function () {
+    try {
+        DB::select("select 1");
+    } catch (Throwable $e) {
+        AlertaFalha::excecao($e, "Monitor: banco de dados fora do ar");
+        $this->error("Banco indisponível: ".$e->getMessage());
+
+        return 1;
+    }
+    $parados = DB::table("jobs")->whereNull("reserved_at")->where("available_at", "<", now()->subMinutes(15)->getTimestamp())->count();
+    if ($parados > 0) {
+        AlertaFalha::mensagem("Fila parada: {$parados} job(s) esperando há mais de 15 min",
+            "Há {$parados} job(s) na fila sem processar há mais de 15 minutos. Verifique o serviço \"fila\" (queue:work).", "fila-parada");
+    }
+    $this->info("ok");
+
+    return 0;
+})->purpose("Verifica banco e fila e avisa por e-mail se algo estiver fora do ar");
+
+Schedule::command("oficina:saude")->everyFiveMinutes()->name("monitor-saude");
+
+// Teste do alerta: php artisan oficina:testar-alerta
+Artisan::command("oficina:testar-alerta", function () {
+    $para = config("oficina.alerta_erros_email");
+    if (! $para) {
+        $this->error("ALERTA_ERROS_EMAIL não configurado.");
+
+        return 1;
+    }
+    AlertaFalha::excecao(new RuntimeException("Teste do alerta de falhas (pode ignorar)"), "Teste manual", ["Hora" => now()->toDateTimeString()]);
+    $this->info("Alerta de teste enviado para {$para} (confira também storage/logs se não chegar).");
+
+    return 0;
+})->purpose("Envia um alerta de falha de teste por e-mail");
 
 // Executa uma rotina na hora, sem esperar o horário (útil para testar)
 Artisan::command('oficina:rotina {nome : expirar|backup|limpar|contas|estoque|lembretes}', function (string $nome) {
