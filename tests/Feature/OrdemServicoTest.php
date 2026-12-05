@@ -18,7 +18,7 @@ class OrdemServicoTest extends TestCase
 
         $r = $this->postJson('/api/ordens', $this->corpoOS($c))->assertCreated();
         $r->assertJsonPath('numero', 1001)
-            ->assertJsonPath('status', 'orcamento')
+            ->assertJsonPath('status', 'aprovada')
             ->assertJsonPath('clienteId', $c->cliente->id)
             ->assertJsonPath('total', 170) // 60 + 4*30 - 10
             ->assertJsonPath('itens.1.valorUnitario', 30);
@@ -44,7 +44,6 @@ class OrdemServicoTest extends TestCase
         $id = $this->postJson('/api/ordens', $this->corpoOS($c))->json('id');
 
         $this->postJson("/api/ordens/{$id}/status", ['status' => 'concluida'])->assertStatus(422); // pulou etapas
-        $this->postJson("/api/ordens/{$id}/status", ['status' => 'aprovada'])->assertOk();
         $this->postJson("/api/ordens/{$id}/status", ['status' => 'em_andamento'])->assertOk();
         $this->postJson("/api/ordens/{$id}/status", ['status' => 'concluida'])
             ->assertOk()->assertJsonPath('estoqueBaixado', true)->assertJsonPath('dataConclusao', today()->toDateString());
@@ -78,7 +77,6 @@ class OrdemServicoTest extends TestCase
         $corpo = $this->corpoOS($c);
         $corpo['itens'][1]['quantidade'] = 15;
         $id = $this->postJson('/api/ordens', $corpo)->json('id');
-        $this->postJson("/api/ordens/{$id}/status", ['status' => 'aprovada']);
         $this->postJson("/api/ordens/{$id}/status", ['status' => 'em_andamento']);
 
         $this->postJson("/api/ordens/{$id}/status", ['status' => 'concluida'])
@@ -94,7 +92,7 @@ class OrdemServicoTest extends TestCase
         $this->logarComo();
         $c = $this->cenario();
         $id = $this->postJson('/api/ordens', $this->corpoOS($c))->json('id');
-        foreach (['aprovada', 'em_andamento', 'concluida', 'entregue'] as $s) {
+        foreach (['em_andamento', 'concluida', 'entregue'] as $s) {
             $this->postJson("/api/ordens/{$id}/status", ['status' => $s])->assertOk();
         }
         $this->postJson("/api/ordens/{$id}/status", ['status' => 'cancelada'])->assertStatus(422);

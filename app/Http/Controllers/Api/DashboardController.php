@@ -19,7 +19,7 @@ class DashboardController extends Controller
         $fimMes = today()->endOfMonth()->toDateString();
 
         $abertas = OrdemServico::with(['cliente:id,nome', 'veiculo:id,placa,modelo', 'itens'])
-            ->whereIn('status', ['orcamento', 'aprovada', 'em_andamento', 'aguardando_peca'])
+            ->whereIn('status', ['aprovada', 'em_andamento', 'aguardando_peca'])
             ->orderBy('data_previsao')->get();
 
         $concluidasMes = OrdemServico::with('itens')

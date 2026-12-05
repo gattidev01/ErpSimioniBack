@@ -12,7 +12,7 @@ use Illuminate\Validation\ValidationException;
 
 class OrdemServicoService
 {
-    public function __construct(private EstoqueService $estoque) {}
+    public function __construct(private EstoqueService $estoque, private FinanceiroService $financeiro) {}
 
     /** Cria ou atualiza a OS com seus itens */
     public function salvar(array $dados, ?OrdemServico $os, ?int $userId): OrdemServico
@@ -22,7 +22,7 @@ class OrdemServicoService
             unset($dados['itens'], $dados['status'], $dados['numero'], $dados['estoque_baixado']);
 
             if (! $os) {
-                $os = new OrdemServico(['status' => StatusOS::Orcamento]);
+                $os = new OrdemServico(['status' => StatusOS::Aprovada]);
                 $os->numero = Numeracao::proximo(OrdemServico::class, 1001);
             }
 
@@ -68,28 +68,36 @@ class OrdemServicoService
     }
 
     /** Gera a conta a receber (uma única vez) */
-    public function faturar(OrdemServico $os, bool $recebidoAgora): Lancamento
+    /**
+     * Lança no financeiro o que falta da OS (total menos entradas já lançadas).
+     * Com $recebidoAgora, registra o recebimento — inteiro ou só $valorRecebido (o resto fica a receber).
+     */
+    public function faturar(OrdemServico $os, bool $recebidoAgora, ?float $valorRecebido = null, ?string $forma = null): Lancamento
     {
         if (! $os->status->baixaEstoque()) {
             throw ValidationException::withMessages(['status' => 'Só é possível faturar OS concluída ou entregue.']);
         }
 
-        return DB::transaction(function () use ($os, $recebidoAgora) {
+        return DB::transaction(function () use ($os, $recebidoAgora, $valorRecebido, $forma) {
             $os = OrdemServico::query()->lockForUpdate()->with(['itens', 'cliente'])->findOrFail($os->id);
-            if ($os->lancamento()->exists()) {
+            $lancado = $os->totalLancado();
+            $saldo = round($os->total() - $lancado, 2);
+            if ($saldo <= 0.005) {
                 throw ValidationException::withMessages(['os' => 'Esta OS já foi faturada.']);
             }
 
-            return Lancamento::create([
+            $lanc = Lancamento::create([
                 'tipo' => 'receita',
-                'descricao' => "OS #{$os->numero} - {$os->cliente->nome}",
+                'descricao' => "OS #{$os->numero} - {$os->cliente->nome}".($lancado > 0 ? ' (saldo)' : ''),
                 'categoria' => 'Serviços',
-                'valor' => $os->total(),
+                'valor' => $saldo,
                 'vencimento' => today(),
-                'pago_em' => $recebidoAgora ? today() : null,
-                'forma_pagamento' => $os->forma_pagamento,
+                'pago_em' => null,
+                'forma_pagamento' => $forma ?: $os->forma_pagamento,
                 'os_id' => $os->id,
             ]);
+
+            return $recebidoAgora ? $this->financeiro->receber($lanc, $valorRecebido, null, $forma)['pago'] : $lanc;
         });
     }
 

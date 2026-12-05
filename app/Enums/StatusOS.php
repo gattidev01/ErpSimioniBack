@@ -4,7 +4,6 @@ namespace App\Enums;
 
 enum StatusOS: string
 {
-    case Orcamento = 'orcamento';
     case Aprovada = 'aprovada';
     case EmAndamento = 'em_andamento';
     case AguardandoPeca = 'aguardando_peca';
@@ -15,8 +14,7 @@ enum StatusOS: string
     public function label(): string
     {
         return match ($this) {
-            self::Orcamento => 'Orçamento',
-            self::Aprovada => 'Aprovada',
+            self::Aprovada => 'Aberta',
             self::EmAndamento => 'Em andamento',
             self::AguardandoPeca => 'Aguardando peça',
             self::Concluida => 'Concluída',
@@ -33,7 +31,7 @@ enum StatusOS: string
 
     public function emAberto(): bool
     {
-        return in_array($this, [self::Orcamento, self::Aprovada, self::EmAndamento, self::AguardandoPeca], true);
+        return in_array($this, [self::Aprovada, self::EmAndamento, self::AguardandoPeca], true);
     }
 
     /** Transições permitidas (mesmo fluxo da tela) */
@@ -44,13 +42,12 @@ enum StatusOS: string
         }
 
         $permitidos = match ($this) {
-            self::Orcamento => [self::Aprovada],
             self::Aprovada => [self::EmAndamento],
             self::EmAndamento => [self::Concluida, self::AguardandoPeca],
             self::AguardandoPeca => [self::EmAndamento],
             self::Concluida => [self::Entregue, self::EmAndamento],
             self::Entregue => [self::EmAndamento],
-            self::Cancelada => [self::Orcamento],
+            self::Cancelada => [self::Aprovada],
         };
 
         return in_array($novo, $permitidos, true);

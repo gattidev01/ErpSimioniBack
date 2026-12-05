@@ -71,6 +71,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
         Route::apiResource('lancamentos', LancamentoController::class)->except('show')->parameters(['lancamentos' => 'lancamento']);
         Route::post('lancamentos/{lancamento}/baixar', [LancamentoController::class, 'baixar']);
+        Route::post('lancamentos/{lancamento}/receber', [LancamentoController::class, 'receber']);
 
         Route::get('agendamentos/conflito', [AgendamentoController::class, 'conflito']);
         Route::apiResource('agendamentos', AgendamentoController::class)->except('show')->parameters(['agendamentos' => 'agendamento']);

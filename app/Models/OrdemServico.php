@@ -8,7 +8,6 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class OrdemServico extends Model
 {
@@ -58,8 +57,15 @@ class OrdemServico extends Model
         return $this->belongsTo(Funcionario::class, 'mecanico_id');
     }
 
-    public function lancamento(): HasOne
+    /** Recebimentos da OS: entrada, parcelas e saldo */
+    public function lancamentos(): HasMany
     {
-        return $this->hasOne(Lancamento::class, 'os_id');
+        return $this->hasMany(Lancamento::class, 'os_id');
+    }
+
+    /** Soma já lançada no financeiro (paga ou não) */
+    public function totalLancado(?string $excetoId = null): float
+    {
+        return round((float) $this->lancamentos()->where('tipo', 'receita')->when($excetoId, fn ($q) => $q->whereKeyNot($excetoId))->sum('valor'), 2);
     }
 }

@@ -63,7 +63,7 @@ class RotinasRelatoriosTest extends TestCase
         $corpo = $this->corpoOS($c);
         $corpo['itens'][1]['quantidade'] = 8; // sobra 2 → abaixo do mínimo
         $id = $this->postJson('/api/ordens', $corpo)->json('id');
-        foreach (['aprovada', 'em_andamento', 'concluida'] as $s) {
+        foreach (['em_andamento', 'concluida'] as $s) {
             $this->postJson("/api/ordens/{$id}/status", ['status' => $s])->assertOk();
         }
 

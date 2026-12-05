@@ -27,10 +27,10 @@ class OrdemServicoController extends Controller
         $status = $request->query('status');
 
         $ordens = OrdemServico::query()
-            ->with(['itens', 'cliente:id,nome,telefone', 'veiculo:id,placa,marca,modelo', 'mecanico:id,nome', 'lancamento:id,os_id,pago_em,valor'])
+            ->with(['itens', 'cliente:id,nome,telefone', 'veiculo:id,placa,marca,modelo', 'mecanico:id,nome', 'lancamentos:id,os_id,pago_em,valor'])
             // mecânico só enxerga as próprias OS
             ->when($user->ehMecanico(), fn ($b) => $b->where('mecanico_id', $user->funcionario_id ?? '-'))
-            ->when($status === 'abertas', fn ($b) => $b->whereIn('status', ['orcamento', 'aprovada', 'em_andamento', 'aguardando_peca']))
+            ->when($status === 'abertas', fn ($b) => $b->whereIn('status', ['aprovada', 'em_andamento', 'aguardando_peca']))
             ->when($status && $status !== 'abertas' && $status !== 'todas', fn ($b) => $b->where('status', $status))
             ->when($request->query('cliente_id'), fn ($b, $id) => $b->where('cliente_id', $id))
             ->when($request->query('veiculo_id'), fn ($b, $id) => $b->where('veiculo_id', $id))
@@ -50,7 +50,7 @@ class OrdemServicoController extends Controller
     {
         $this->autorizarMecanico($request, $ordem);
 
-        return response()->json($ordem->load(['itens', 'cliente', 'veiculo', 'mecanico', 'lancamento']));
+        return response()->json($ordem->load(['itens', 'cliente', 'veiculo', 'mecanico', 'lancamentos']));
     }
 
     public function store(Request $request): JsonResponse
@@ -77,7 +77,7 @@ class OrdemServicoController extends Controller
         if ($ordem->estoque_baixado) {
             throw ValidationException::withMessages(['os' => 'Reabra ou cancele a OS antes de excluir (para estornar o estoque).']);
         }
-        if ($ordem->lancamento()->exists()) {
+        if ($ordem->lancamentos()->exists()) {
             throw ValidationException::withMessages(['os' => 'Esta OS possui lançamento financeiro. Exclua o lançamento primeiro.']);
         }
         $ordem->delete();
@@ -115,9 +115,13 @@ class OrdemServicoController extends Controller
 
     public function faturar(Request $request, OrdemServico $ordem): JsonResponse
     {
-        $d = $request->validate(['recebido' => ['required', 'boolean']]);
+        $d = $request->validate([
+            'recebido' => ['required', 'boolean'],
+            'valor_recebido' => ['nullable', 'numeric', 'gt:0'],
+            'forma_pagamento' => ['nullable', 'string', 'max:30'],
+        ]);
 
-        return response()->json($this->servico->faturar($ordem, $d['recebido']), 201);
+        return response()->json($this->servico->faturar($ordem, $d['recebido'], $d['valor_recebido'] ?? null, $d['forma_pagamento'] ?? null), 201);
     }
 
     public function pdf(Request $request, OrdemServico $ordem, PdfService $pdfs): Response
