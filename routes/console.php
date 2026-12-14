@@ -2,6 +2,7 @@
 
 use App\Jobs\AlertarContasVencidas;
 use App\Jobs\AlertarEstoqueBaixo;
+use App\Jobs\AlertarRevisoes;
 use App\Jobs\EnviarLembretesAgendamento;
 use App\Jobs\ExpirarOrcamentos;
 use App\Jobs\GerarBackup;
@@ -23,6 +24,7 @@ Schedule::job(new GerarBackup)->dailyAt(config('oficina.backup_horario', '02:00'
 Schedule::job(new LimparArquivosAntigos)->dailyAt('03:00')->name('limpar-arquivos');
 Schedule::job(new AlertarContasVencidas)->dailyAt('07:00')->name('alerta-contas');
 Schedule::job(new AlertarEstoqueBaixo)->dailyAt('07:05')->name('alerta-estoque');
+Schedule::job(new AlertarRevisoes)->weeklyOn(1, '07:10')->name('alerta-revisoes');
 Schedule::job(new EnviarLembretesAgendamento)->dailyAt(config('oficina.lembrete_horario', '18:00'))->name('lembretes-agendamento');
 
 // Monitor: a cada 5 min confere se o banco responde e se a fila está andando; avisa por e-mail se não.
@@ -62,7 +64,7 @@ Artisan::command("oficina:testar-alerta", function () {
 })->purpose("Envia um alerta de falha de teste por e-mail");
 
 // Executa uma rotina na hora, sem esperar o horário (útil para testar)
-Artisan::command('oficina:rotina {nome : expirar|backup|limpar|contas|estoque|lembretes}', function (string $nome) {
+Artisan::command('oficina:rotina {nome : expirar|backup|limpar|contas|estoque|lembretes|revisoes}', function (string $nome) {
     $job = match ($nome) {
         'expirar' => new ExpirarOrcamentos,
         'backup' => new GerarBackup,
@@ -70,6 +72,7 @@ Artisan::command('oficina:rotina {nome : expirar|backup|limpar|contas|estoque|le
         'contas' => new AlertarContasVencidas,
         'estoque' => new AlertarEstoqueBaixo,
         'lembretes' => new EnviarLembretesAgendamento,
+        'revisoes' => new AlertarRevisoes,
         default => null,
     };
     if (! $job) {
