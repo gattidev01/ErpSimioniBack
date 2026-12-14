@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
 class Orcamento extends Model
 {
@@ -19,7 +20,11 @@ class Orcamento extends Model
         'numero', 'cliente_id', 'veiculo_id', 'status', 'data_emissao', 'validade', 'km_entrada',
         'solicitacao', 'diagnostico', 'desconto', 'forma_pagamento', 'prazo_execucao',
         'condicoes', 'observacoes', 'os_id', 'criado_por',
+        'token_publico', 'respondido_em', 'resposta_ip', 'motivo_recusa',
     ];
+
+    /** O token só sai pelo endpoint do link (nunca nas listagens) */
+    protected $hidden = ['token_publico', 'resposta_ip'];
 
     protected $appends = ['total'];
 
@@ -32,6 +37,7 @@ class Orcamento extends Model
             'km_entrada' => 'integer',
             'numero' => 'integer',
             'desconto' => 'float',
+            'respondido_em' => 'datetime',
         ];
     }
 
@@ -53,6 +59,16 @@ class Orcamento extends Model
     public function ordem(): BelongsTo
     {
         return $this->belongsTo(OrdemServico::class, 'os_id');
+    }
+
+    /** Link que o cliente abre para ver e aprovar/recusar (cria o token na primeira vez) */
+    public function linkPublico(): string
+    {
+        if (! $this->token_publico) {
+            $this->forceFill(['token_publico' => Str::random(40)])->saveQuietly();
+        }
+
+        return rtrim((string) config('oficina.frontend_url'), '/').'/p/orcamento/'.$this->token_publico;
     }
 
     public function numeroFormatado(): string

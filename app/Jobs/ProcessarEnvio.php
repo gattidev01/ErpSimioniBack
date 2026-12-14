@@ -91,6 +91,7 @@ class ProcessarEnvio implements ShouldQueue
         return match (true) {
             $doc instanceof Orcamento => "Olá, {$nome}!\n\nSegue o orçamento {$doc->numeroFormatado()} para o veículo {$doc->veiculo->descricao()}, "
                 .'no valor de R$ '.number_format($doc->total(), 2, ',', '.').", válido até {$doc->validade->format('d/m/Y')}.\n\n"
+                ."Para aprovar ou recusar, é só abrir: {$doc->linkPublico()}\n\n"
                 .'Qualquer dúvida, é só responder esta mensagem.',
             $doc instanceof OrdemServico => "Olá, {$nome}!\n\nSegue a ordem de serviço #{$doc->numero} do veículo {$doc->veiculo->descricao()}.\n"
                 .'Status: '.$doc->status->label().'.',

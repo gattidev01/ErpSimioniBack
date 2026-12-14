@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\FuncionarioController;
 use App\Http\Controllers\Api\LancamentoController;
 use App\Http\Controllers\Api\NotificacaoController;
 use App\Http\Controllers\Api\OrcamentoController;
+use App\Http\Controllers\Api\OrcamentoPublicoController;
 use App\Http\Controllers\Api\OrdemServicoController;
 use App\Http\Controllers\Api\PecaController;
 use App\Http\Controllers\Api\RelatorioController;
@@ -27,6 +28,16 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
+
+// link público do orçamento (cliente aprova/recusa sem login)
+Route::prefix('publico/orcamentos/{token}')
+    ->where(['token' => '[A-Za-z0-9]{40}'])
+    ->middleware('throttle:30,1')
+    ->group(function () {
+        Route::get('/', [OrcamentoPublicoController::class, 'show']);
+        Route::get('pdf', [OrcamentoPublicoController::class, 'pdf']);
+        Route::post('responder', [OrcamentoPublicoController::class, 'responder'])->middleware('throttle:5,1');
+    });
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
@@ -63,6 +74,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('orcamentos/{orcamento}/status', [OrcamentoController::class, 'status']);
         Route::post('orcamentos/{orcamento}/converter', [OrcamentoController::class, 'converter']);
         Route::post('orcamentos/{orcamento}/duplicar', [OrcamentoController::class, 'duplicar']);
+        Route::post('orcamentos/{orcamento}/link', [OrcamentoController::class, 'link']);
         Route::get('orcamentos/{orcamento}/pdf', [OrcamentoController::class, 'pdf']);
         Route::post('orcamentos/{orcamento}/enviar', [EnvioController::class, 'enviarOrcamento']);
 

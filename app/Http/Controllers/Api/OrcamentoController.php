@@ -81,6 +81,12 @@ class OrcamentoController extends Controller
         return response()->json($this->servico->duplicar($orcamento->load('itens'), $request->user()->id), 201);
     }
 
+    /** Link para o cliente aprovar/recusar sem login (o mesmo link é reaproveitado) */
+    public function link(Orcamento $orcamento): JsonResponse
+    {
+        return response()->json(['link' => $orcamento->linkPublico()]);
+    }
+
     public function pdf(Orcamento $orcamento, PdfService $pdfs): Response
     {
         return response($pdfs->documento($orcamento), 200, [
