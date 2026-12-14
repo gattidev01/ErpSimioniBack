@@ -62,6 +62,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::delete('ordens/{ordem}', [OrdemServicoController::class, 'destroy']);
         Route::post('ordens/{ordem}/faturar', [OrdemServicoController::class, 'faturar']);
         Route::post('ordens/{ordem}/enviar', [EnvioController::class, 'enviarOrdem']);
+        Route::post('ordens/{ordem}/revisao-lembrada', [OrdemServicoController::class, 'revisaoLembrada']);
 
         Route::apiResource('orcamentos', OrcamentoController::class)->parameters(['orcamentos' => 'orcamento']);
         Route::post('orcamentos/{orcamento}/status', [OrcamentoController::class, 'status']);
