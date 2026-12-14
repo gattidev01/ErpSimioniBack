@@ -31,6 +31,45 @@ class OrcamentoEnvioTest extends TestCase
         ])->assertCreated()->json();
     }
 
+    /** Corpo igual ao que a tela de orçamento envia: campos vazios chegam como "" */
+    public function test_cria_orcamento_com_campos_vazios_como_a_tela_envia(): void
+    {
+        $this->logarComo();
+        $c = $this->cenario();
+
+        $orc = $this->postJson('/api/orcamentos', [
+            'clienteId' => $c->cliente->id,
+            'veiculoId' => $c->veiculo->id,
+            'dataEmissao' => today()->toDateString(),
+            'validade' => today()->addDays(7)->toDateString(),
+            'kmEntrada' => 0,
+            'solicitacao' => '',
+            'diagnostico' => '',
+            'desconto' => 0,
+            'formaPagamento' => 'PIX',
+            'prazoExecucao' => '',
+            'condicoes' => '',
+            'observacoes' => '',
+            'itens' => [
+                ['tipo' => 'servico', 'refId' => null, 'descricao' => 'Avulso', 'quantidade' => 1, 'valorUnitario' => 50],
+            ],
+        ])->assertCreated()->json();
+
+        $this->assertSame('', $orc['prazoExecucao']);
+        $this->assertNull($orc['osId']);
+
+        // editar mantendo o prazo vazio também não pode quebrar
+        $this->putJson("/api/orcamentos/{$orc['id']}", [
+            'clienteId' => $c->cliente->id,
+            'veiculoId' => $c->veiculo->id,
+            'formaPagamento' => 'PIX',
+            'prazoExecucao' => '',
+            'kmEntrada' => null,
+            'desconto' => null,
+            'itens' => [['tipo' => 'servico', 'descricao' => 'Avulso', 'quantidade' => 1, 'valorUnitario' => 50]],
+        ])->assertOk();
+    }
+
     public function test_cria_aprova_converte_em_os_e_trava_edicao(): void
     {
         $this->logarComo();

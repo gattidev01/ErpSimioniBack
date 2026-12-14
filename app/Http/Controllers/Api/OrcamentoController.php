@@ -91,7 +91,7 @@ class OrcamentoController extends Controller
 
     private function validar(Request $request): array
     {
-        return $request->validate([
+        $dados = $request->validate([
             'cliente_id' => ['required', 'uuid', 'exists:clientes,id'],
             'veiculo_id' => ['required', 'uuid', Rule::exists('veiculos', 'id')->where('cliente_id', $request->input('cliente_id'))],
             'data_emissao' => ['sometimes', 'date'],
@@ -111,5 +111,15 @@ class OrcamentoController extends Controller
             'itens.required' => 'Adicione ao menos um serviço ou peça.',
             'itens.min' => 'Adicione ao menos um serviço ou peça.',
         ]);
+
+        // O Laravel transforma "" em null (ConvertEmptyStringsToNull), mas estas colunas são
+        // NOT NULL no banco: gravar null nelas derrubava o salvamento com erro 500.
+        foreach (['prazo_execucao' => '', 'km_entrada' => 0, 'desconto' => 0] as $campo => $padrao) {
+            if (array_key_exists($campo, $dados) && $dados[$campo] === null) {
+                $dados[$campo] = $padrao;
+            }
+        }
+
+        return $dados;
     }
 }
