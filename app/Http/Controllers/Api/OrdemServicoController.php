@@ -39,6 +39,8 @@ class OrdemServicoController extends Controller
                 ->orWhere('defeito_relatado', 'like', "%{$q}%")
                 ->orWhereHas('cliente', fn ($c) => $c->where('nome', 'like', "%{$q}%"))
                 ->orWhereHas('veiculo', fn ($v) => $v->where('placa', 'like', "%{$q}%")->orWhere('modelo', 'like', "%{$q}%"))))
+            // paginação por número: o front pede a próxima página com antes_de = menor número recebido
+            ->when($request->query('antes_de'), fn ($b, $n) => $b->where('numero', '<', (int) $n))
             ->orderByDesc('numero')
             ->limit((int) min(1000, max(1, (int) $request->query('limite', 500))))
             ->get();
