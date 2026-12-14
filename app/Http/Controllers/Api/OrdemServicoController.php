@@ -66,7 +66,17 @@ class OrdemServicoController extends Controller
 
         $dados = $request->user()->ehMecanico()
             // mecânico só registra diagnóstico e observações
-            ? $request->validate(['diagnostico' => ['nullable', 'string', 'max:2000'], 'observacoes' => ['nullable', 'string', 'max:1000']])
+            // mecânico registra diagnóstico, observações e a vistoria de entrada
+            ? $request->validate([
+                'diagnostico' => ['nullable', 'string', 'max:2000'],
+                'observacoes' => ['nullable', 'string', 'max:1000'],
+                'vistoria' => ['nullable', 'array'],
+                'vistoria.combustivel' => ['nullable', 'in:reserva,1/4,1/2,3/4,cheio'],
+                'vistoria.itens' => ['nullable', 'array', 'max:40'],
+                'vistoria.itens.*' => ['in:ok,avaria,ausente'],
+                'vistoria.objetos' => ['nullable', 'string', 'max:500'],
+                'vistoria.observacoes' => ['nullable', 'string', 'max:1000'],
+            ])
             : $this->validar($request, $ordem);
 
         return response()->json($this->servico->salvar($dados, $ordem, $request->user()->id));
@@ -157,6 +167,12 @@ class OrdemServicoController extends Controller
             'desconto' => ['nullable', 'numeric', 'min:0', 'max:9999999'],
             'forma_pagamento' => ['required', 'string', 'max:30'],
             'agendamento_id' => [$os ? 'prohibited' : 'nullable', 'uuid', 'exists:agendamentos,id'],
+            'vistoria' => ['nullable', 'array'],
+            'vistoria.combustivel' => ['nullable', 'in:reserva,1/4,1/2,3/4,cheio'],
+            'vistoria.itens' => ['nullable', 'array', 'max:40'],
+            'vistoria.itens.*' => ['in:ok,avaria,ausente'],
+            'vistoria.objetos' => ['nullable', 'string', 'max:500'],
+            'vistoria.observacoes' => ['nullable', 'string', 'max:1000'],
             ...ItensDocumento::regras(),
         ], ['veiculo_id.exists' => 'O veículo não pertence a este cliente.']);
     }

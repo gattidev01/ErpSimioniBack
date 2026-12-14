@@ -18,10 +18,13 @@ class OrdemServico extends Model
     protected $fillable = [
         'numero', 'cliente_id', 'veiculo_id', 'mecanico_id', 'status', 'data_abertura', 'data_previsao',
         'data_conclusao', 'km_entrada', 'defeito_relatado', 'diagnostico', 'observacoes', 'desconto',
-        'forma_pagamento', 'estoque_baixado', 'agendamento_id', 'orcamento_id',
+        'forma_pagamento', 'estoque_baixado', 'agendamento_id', 'orcamento_id', 'vistoria',
     ];
 
     protected $appends = ['total'];
+
+    /** Fotos da vistoria vão em toda resposta da OS (são só id e legenda; o arquivo sai por rota própria) */
+    protected $with = ['fotos'];
 
     protected function casts(): array
     {
@@ -34,7 +37,19 @@ class OrdemServico extends Model
             'numero' => 'integer',
             'desconto' => 'float',
             'estoque_baixado' => 'boolean',
+            'vistoria' => 'array',
         ];
+    }
+
+    public function fotos(): HasMany
+    {
+        return $this->hasMany(OsFoto::class, 'os_id')->orderBy('created_at');
+    }
+
+    protected static function booted(): void
+    {
+        // o banco apaga as linhas em cascata, mas os arquivos ficariam órfãos no disco
+        static::deleting(fn (OrdemServico $os) => $os->fotos()->get()->each->delete());
     }
 
     public function itens(): HasMany
