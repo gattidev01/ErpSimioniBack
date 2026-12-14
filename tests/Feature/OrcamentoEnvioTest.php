@@ -31,21 +31,6 @@ class OrcamentoEnvioTest extends TestCase
         ])->assertCreated()->json();
     }
 
-    public function test_listagem_pagina_por_numero_sem_perder_registros(): void
-    {
-        $this->logarComo();
-        $c = $this->cenario();
-        foreach (range(1, 3) as $_) {
-            $this->criarOrcamento($c);
-        }
-
-        $pag1 = $this->getJson('/api/orcamentos?limite=2')->assertOk()->json();
-        $this->assertSame([3, 2], array_column($pag1, 'numero'));
-
-        $pag2 = $this->getJson('/api/orcamentos?limite=2&antesDe=2')->assertOk()->json();
-        $this->assertSame([1], array_column($pag2, 'numero'));
-    }
-
     public function test_cria_aprova_converte_em_os_e_trava_edicao(): void
     {
         $this->logarComo();
@@ -175,5 +160,20 @@ class OrcamentoEnvioTest extends TestCase
 
         $this->postJson("/api/envios/{$id}/reenviar")->assertStatus(202)->assertJsonPath('status', 'pendente');
         Queue::assertPushed(ProcessarEnvio::class, 2);
+    }
+
+    public function test_listagem_pagina_por_numero_sem_perder_registros(): void
+    {
+        $this->logarComo();
+        $c = $this->cenario();
+        foreach (range(1, 3) as $_) {
+            $this->criarOrcamento($c);
+        }
+
+        $pag1 = $this->getJson('/api/orcamentos?limite=2')->assertOk()->json();
+        $this->assertSame([3, 2], array_column($pag1, 'numero'));
+
+        $pag2 = $this->getJson('/api/orcamentos?limite=2&antesDe=2')->assertOk()->json();
+        $this->assertSame([1], array_column($pag2, 'numero'));
     }
 }
