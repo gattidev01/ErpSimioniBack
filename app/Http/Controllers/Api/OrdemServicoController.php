@@ -72,6 +72,14 @@ class OrdemServicoController extends Controller
         return response()->json($this->servico->salvar($dados, $ordem, $request->user()->id));
     }
 
+    /** Marca que o cliente já foi lembrado da revisão (sai da lista de pendentes) */
+    public function revisaoLembrada(OrdemServico $ordem): JsonResponse
+    {
+        $ordem->update(['revisao_lembrada_em' => now()]);
+
+        return response()->json($ordem->fresh()->load(['itens', 'cliente', 'veiculo', 'mecanico', 'lancamentos']));
+    }
+
     public function destroy(OrdemServico $ordem): JsonResponse
     {
         if ($ordem->estoque_baixado) {
@@ -157,6 +165,8 @@ class OrdemServicoController extends Controller
             'desconto' => ['nullable', 'numeric', 'min:0', 'max:9999999'],
             'forma_pagamento' => ['required', 'string', 'max:30'],
             'agendamento_id' => [$os ? 'prohibited' : 'nullable', 'uuid', 'exists:agendamentos,id'],
+            'proxima_revisao' => ['nullable', 'date', 'after_or_equal:data_abertura'],
+            'proxima_revisao_km' => ['nullable', 'integer', 'min:0', 'max:9999999'],
             ...ItensDocumento::regras(),
         ], ['veiculo_id.exists' => 'O veículo não pertence a este cliente.']);
     }

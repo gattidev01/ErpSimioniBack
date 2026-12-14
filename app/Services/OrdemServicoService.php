@@ -32,7 +32,12 @@ class OrdemServicoService
                 ]);
             }
 
-            $os->fill($dados)->save();
+            $os->fill($dados);
+            // mudou a data/km da próxima revisão: o lembrete volta a valer
+            if ($os->exists && $os->isDirty(['proxima_revisao', 'proxima_revisao_km'])) {
+                $os->revisao_lembrada_em = null;
+            }
+            $os->save();
 
             if ($itens !== null) {
                 ItensDocumento::substituir($os->itens(), $itens);
