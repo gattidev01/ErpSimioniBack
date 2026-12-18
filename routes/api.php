@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\LancamentoController;
 use App\Http\Controllers\Api\NotificacaoController;
 use App\Http\Controllers\Api\OrcamentoController;
 use App\Http\Controllers\Api\OrdemServicoController;
+use App\Http\Controllers\Api\OsFotoController;
 use App\Http\Controllers\Api\PecaController;
 use App\Http\Controllers\Api\RelatorioController;
 use App\Http\Controllers\Api\ServicoController;
@@ -40,6 +41,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::put('ordens/{ordem}', [OrdemServicoController::class, 'update']);
     Route::post('ordens/{ordem}/status', [OrdemServicoController::class, 'status']);
     Route::get('ordens/{ordem}/pdf', [OrdemServicoController::class, 'pdf']);
+    Route::post('ordens/{ordem}/fotos', [OsFotoController::class, 'store'])->middleware('throttle:60,1');
+    Route::get('ordens/{ordem}/fotos/{foto}', [OsFotoController::class, 'show']);
+    Route::delete('ordens/{ordem}/fotos/{foto}', [OsFotoController::class, 'destroy']);
     Route::get('configuracoes', [ConfiguracaoController::class, 'show']);
     Route::get('notificacoes', [NotificacaoController::class, 'index']);
     Route::post('notificacoes/lidas', [NotificacaoController::class, 'marcarLidas']);
@@ -58,6 +62,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::delete('ordens/{ordem}', [OrdemServicoController::class, 'destroy']);
         Route::post('ordens/{ordem}/faturar', [OrdemServicoController::class, 'faturar']);
         Route::post('ordens/{ordem}/enviar', [EnvioController::class, 'enviarOrdem']);
+        Route::post('ordens/{ordem}/revisao-lembrada', [OrdemServicoController::class, 'revisaoLembrada']);
 
         Route::apiResource('orcamentos', OrcamentoController::class)->parameters(['orcamentos' => 'orcamento']);
         Route::post('orcamentos/{orcamento}/status', [OrcamentoController::class, 'status']);
